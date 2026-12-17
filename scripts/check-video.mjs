@@ -1,0 +1,11 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+const b=await chromium.launch({executablePath:process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const p=await b.newPage({viewport:{width:1440,height:1000}});const errors=[];
+p.on('response',r=>{if(r.url().startsWith('http://127.0.0.1')&&r.status()>=400)errors.push([r.status(),r.url()]);});
+await p.goto('http://127.0.0.1:4173');await p.waitForFunction(()=>document.querySelector('video').currentTime>1);
+console.log(await p.locator('video').evaluate(v=>({duration:v.duration,width:v.videoWidth,playing:!v.paused,time:v.currentTime})));
+await p.screenshot({path:'/tmp/aphrodite-final-desktop.png'});
+await p.locator('.motion-toggle').click();assert(await p.locator('video').evaluate(v=>v.paused));await p.locator('.motion-toggle').click();await p.waitForTimeout(300);assert(await p.locator('video').evaluate(v=>!v.paused));
+await p.locator('#photos').scrollIntoViewIfNeeded();await p.waitForTimeout(400);assert(await p.locator('video').evaluate(v=>v.paused));
+console.log('Video playback, pause, offscreen suspension passed',errors);assert.equal(errors.length,0);await b.close();
